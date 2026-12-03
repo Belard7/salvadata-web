@@ -1,5 +1,7 @@
 // SalvaData – Página de pago (checkout)
-// Demostración académica: no envía datos a ningún servidor ni procesa pagos reales.
+// Demostración académica: el PAGO es simulado (no se procesa ni se guarda nada de la tarjeta),
+// pero la CUENTA es real: se crea en Firebase Auth, se guarda el perfil en Firestore
+// y se envía el correo de verificación.
 
 (function () {
   'use strict';
@@ -15,7 +17,80 @@
     discover:   { name: 'Discover',         icon: 'fa-cc-discover',    length: 16, cvc: 3, groups: [4, 4, 4, 4] }
   };
 
-  var state = { plan: 'mensual', method: 'tarjeta' };
+  var state = { plan: 'mensual', method: 'tarjeta', busy: false };
+
+  // ---------- Firebase (mismo proyecto que app.html) ----------
+  var firebaseConfig = {
+    apiKey: 'AIzaSyAz_sWzusuP80JwZqkVsUEldz0GpiDMLso',
+    authDomain: 'salvadata-3ca84.firebaseapp.com',
+    projectId: 'salvadata-3ca84',
+    appId: '1:1039803381678:web:ab0af8360c3c67fa3e7a3f'
+  };
+  var FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var fbPromise = null;
+
+  // Se carga solo al enviar el formulario (import dinámico).
+  function loadFirebase() {
+    if (!fbPromise) {
+      fbPromise = Promise.all([
+        import(FB_BASE + 'firebase-app.js'),
+        import(FB_BASE + 'firebase-auth.js'),
+        import(FB_BASE + 'firebase-firestore.js')
+      ]).then(function (m) {
+        var app = m[0].initializeApp(firebaseConfig);
+        var auth = m[1].getAuth(app);
+        auth.languageCode = 'es'; // el correo de verificación llega en español
+        return { A: m[1], F: m[2], auth: auth, db: m[2].getFirestore(app) };
+      }).catch(function () {
+        fbPromise = null;
+        var err = new Error('No se pudo cargar Firebase');
+        err.code = 'auth/network-request-failed';
+        throw err;
+      });
+    }
+    return fbPromise;
+  }
+
+  function authMessage(code) {
+    var m = {
+      'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión desde la página principal o usa otro correo.',
+      'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+      'auth/invalid-email': 'Escribe un correo electrónico válido.',
+      'auth/network-request-failed': 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.',
+      'auth/unauthorized-domain': 'Este sitio aún no está autorizado en Firebase (Authentication › Settings › Authorized domains).',
+      'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos e intenta de nuevo.'
+    };
+    return m[code] || 'No pudimos crear tu cuenta. Intenta de nuevo en un momento.';
+  }
+
+  // Crea el usuario, guarda su perfil y envía el correo de verificación.
+  // Devuelve (promesa de) true si el correo se envió, false si no.
+  function createAccount(trial) {
+    var email = els.correo.value.trim();
+    return loadFirebase().then(function (fb) {
+      return fb.A.createUserWithEmailAndPassword(fb.auth, email, els.password.value).then(function (cred) {
+        var now = Date.now();
+        var perfil = {
+          nombre: els.nombre.value.trim(),
+          negocio: els.negocio.value.trim(),
+          email: email,
+          telefono: ($('#telefono').value || '').trim(),
+          plan: trial ? 'prueba' : 'mensual',
+          metodoPago: trial ? null : state.method,
+          creado: now
+        };
+        if (trial) perfil.pruebaHasta = now + TRIAL_DAYS * 86400000;
+        return fb.F.setDoc(fb.F.doc(fb.db, 'usuarios', cred.user.uid), perfil).catch(function (e) {
+          console.error('No se pudo guardar el perfil', e); // la cuenta ya existe; el panel funciona igual
+        }).then(function () {
+          return fb.A.sendEmailVerification(cred.user).then(
+            function () { return true; },
+            function (e) { console.error('No se pudo enviar el correo', e); return false; }
+          );
+        });
+      });
+    });
+  }
   var iconsLoaded = true;
 
   // Si la hoja de Font Awesome no cargó (sin internet), se muestran los nombres de las marcas.
@@ -56,6 +131,7 @@
     nombre: $('#nombre'),
     correo: $('#correo'),
     negocio: $('#negocio'),
+    password: $('#password'),
     error: $('#form-error'),
     payBtn: $('#pay-btn'),
     payLabel: $('#pay-label'),
@@ -229,6 +305,7 @@
     if (!els.nombre.value.trim()) fail(els.nombre, 'Escribe tu nombre completo.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(els.correo.value.trim())) fail(els.correo, 'Escribe un correo electrónico válido.');
     if (!els.negocio.value.trim()) fail(els.negocio, 'Escribe el nombre de tu negocio.');
+    if (els.password.value.length < 6) fail(els.password, 'La contraseña debe tener al menos 6 caracteres.');
 
     if (state.plan === 'mensual' && state.method === 'tarjeta') {
       var d = digits(els.number.value);
@@ -254,6 +331,7 @@
   // ---------- Envío (simulado) ----------
   function onSubmit(ev) {
     ev.preventDefault();
+    if (state.busy) return;
     hideError();
     form.querySelectorAll('.is-invalid').forEach(clearInvalid);
 
@@ -265,19 +343,37 @@
     }
 
     var trial = state.plan === 'prueba';
+    state.busy = true;
     els.payBtn.disabled = true;
     els.payLabel.textContent = trial ? 'Creando tu cuenta…' : 'Procesando pago…';
 
-    setTimeout(function () { showSuccess(trial); }, 1400);
+    var wait = new Promise(function (resolve) { setTimeout(resolve, trial ? 300 : 1400); });
+    Promise.all([createAccount(trial), wait]).then(function (res) {
+      state.busy = false;
+      els.password.value = '';
+      showSuccess(trial, res[0]);
+    }).catch(function (err) {
+      console.error(err);
+      state.busy = false;
+      els.payBtn.disabled = false;
+      render();
+      var code = err && err.code;
+      if (code === 'auth/email-already-in-use' || code === 'auth/invalid-email') { markInvalid(els.correo); els.correo.focus(); }
+      else if (code === 'auth/weak-password') { markInvalid(els.password); els.password.focus(); }
+      showError(authMessage(code));
+    });
   }
 
-  function showSuccess(trial) {
+  function showSuccess(trial, mailSent) {
     var email = els.correo.value.trim();
-    var title = trial ? '¡Tu prueba gratis comenzó!' : (state.method === 'paypal' ? '¡Pago con PayPal confirmado!' : '¡Pago aprobado!');
+    var title = trial ? '¡Tu prueba gratis comenzó!' : (state.method === 'paypal' ? '¡Pago de demostración con PayPal confirmado!' : '¡Pago de demostración aprobado!');
     $('#success-title').textContent = title;
-    $('#success-text').textContent = trial
-      ? 'Tienes ' + TRIAL_DAYS + ' días para proteger tu negocio sin costo. Enviamos las instrucciones a ' + email + '.'
-      : 'Tu suscripción al Plan Negocio está activa. Enviamos el comprobante y los pasos para instalar el agente a ' + email + '.';
+    var mail = mailSent
+      ? 'Enviamos un correo de verificación a ' + email + ' (revisa también spam).'
+      : 'No pudimos enviar el correo de verificación; podrás reenviarlo desde tu panel.';
+    $('#success-text').textContent = (trial
+      ? 'Tu cuenta está creada y tienes ' + TRIAL_DAYS + ' días para proteger tu negocio sin costo. '
+      : 'Tu suscripción al Plan Negocio está activa (simulación). ') + mail;
 
     var paid = '';
     if (!trial && state.method === 'tarjeta') {
@@ -315,7 +411,7 @@
   els.exp.addEventListener('input', onExpInput);
   els.cvc.addEventListener('input', onCvcInput);
   els.holder.addEventListener('input', onHolderInput);
-  [els.nombre, els.correo, els.negocio].forEach(function (input) {
+  [els.nombre, els.correo, els.negocio, els.password].forEach(function (input) {
     input.addEventListener('input', function () { clearInvalid(input); });
   });
 
