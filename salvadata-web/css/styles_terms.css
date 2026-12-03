@@ -1,0 +1,36 @@
+        .doc {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 40px 20px 64px
+        }
+
+        .doc h1 {
+            margin: 0 0 6px
+        }
+
+        .doc h2 {
+            margin: 30px 0 8px;
+            font-size: 1.15rem
+        }
+
+        .doc p,
+        .doc li {
+            line-height: 1.7
+        }
+
+        .doc ul {
+            padding-left: 20px
+        }
+
+        .doc .upd {
+            color: var(--muted, #5b6472);
+            font-size: .9rem;
+            margin: 0 0 20px
+        }
+
+        .doc .aviso {
+            border: 1px solid var(--line, #e5e7eb);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 0 0 8px
+        }
