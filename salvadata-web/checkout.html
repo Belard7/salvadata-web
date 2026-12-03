@@ -145,6 +145,17 @@
               respaldados.
             </p>
 
+            <div class="notice notice--neutral" id="demo-note">
+              <svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg>
+              <p>
+                <strong>Demostración académica.</strong> Tu cuenta y tu correo
+                son reales, pero el pago es una simulación: no se cobra ni se
+                guarda ningún dato de tarjeta. Para probar usa
+                <strong>4242 4242 4242 4242</strong>, cualquier fecha futura y
+                cualquier CVC.
+              </p>
+            </div>
+
             <!-- 1. Plan -->
             <fieldset class="form-block">
               <legend>1. Elige tu plan</legend>
@@ -218,6 +229,18 @@
                     autocomplete="tel"
                     placeholder="+503 0000 0000"
                   />
+                </div>
+                <div class="field field--full">
+                  <label for="password">Crea tu contraseña</label>
+                  <input
+                    id="password"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Mínimo 6 caracteres"
+                  />
+                  <span class="field__hint"
+                    >La usarás para entrar a tu panel con este correo.</span
+                  >
                 </div>
               </div>
             </fieldset>
@@ -421,8 +444,8 @@
               <span id="pay-label">Pagar $20.00 de forma segura</span>
             </button>
             <p class="legal">
-              Al continuar aceptas los <a href="#">Términos del servicio</a> y
-              la <a href="#">Política de privacidad</a>. SalvaData nunca
+              Al continuar aceptas los <a href="terminos.html" target="_blank" rel="noopener">Términos del servicio</a> y
+              la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>. SalvaData nunca
               almacena los datos completos de tu tarjeta.
             </p>
 
@@ -464,9 +487,12 @@
               <li><span>3</span>Elige las carpetas que quieres proteger.</li>
             </ol>
             <div class="success__actions">
+              <a href="app.html" class="btn btn--primary btn--lg" id="go-panel"
+                >Ir a mi panel</a
+              >
               <button
                 type="button"
-                class="btn btn--primary btn--lg"
+                class="btn btn--outline btn--lg"
                 id="download-btn"
               >
                 Descargar agente para Windows
@@ -476,7 +502,7 @@
               >
             </div>
             <button type="button" class="link-btn" id="reset-btn">
-              Repetir la demostración
+              Registrar otra cuenta
             </button>
           </section>
         </div>
