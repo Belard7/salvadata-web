@@ -47,8 +47,10 @@
           <a href="#faq">Preguntas</a>
         </div>
                <div class="nav__actions">
-          <a href="app.html" class="btn btn--outline btn--sm">Iniciar sesión</a>
-          <a href="checkout.html?plan=prueba" class="btn btn--primary btn--sm">Prueba gratis</a>
+          <a href="app.html" id="nav-login" class="btn btn--outline btn--sm">Iniciar sesión</a>
+          <a href="checkout.html?plan=prueba" id="nav-trial" class="btn btn--primary btn--sm">Prueba gratis</a>
+          <a href="app.html" id="nav-panel" class="btn btn--primary btn--sm" style="display:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Ir a mi panel"></a>
+          <button type="button" id="nav-out" class="btn btn--outline btn--sm" style="display:none">Cerrar sesión</button>
         </div>
       </nav>
     </div>
@@ -409,13 +411,14 @@
       <a href="#inicio" class="logo"><svg class="logo-mark" aria-hidden="true"><use href="#logo"/></svg><span>SalvaData</span></a>
       <p>© <span id="year">2026</span> SalvaData · San Miguel, El Salvador · Proyecto académico de Emprendimiento</p>
       <nav aria-label="Legal">
-        <a href="#">Términos</a>
-        <a href="#">Privacidad</a>
+        <a href="terminos.html">Términos</a>
+        <a href="privacidad.html">Privacidad</a>
         <a href="#faq">Ayuda</a>
       </nav>
     </div>
   </footer>
 
   <script src="js/main.js"></script>
+  <script type="module" src="js/sesion.js"></script>
 </body>
 </html>
